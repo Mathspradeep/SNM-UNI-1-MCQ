@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Numerical Methods Analysis Lab</title>
+    
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        :root {
+            --primary: #2563eb; --secondary: #64748b; --success: #22c55e;
+            --danger: #ef4444; --bg: #f8fafc; --white: #ffffff;
+        }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background-color: var(--bg); padding: 1rem; color: #1e293b; }
+        .container { max-width: 850px; margin: 1rem auto; background: var(--white); padding: 2rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        .header { text-align: center; border-bottom: 2px solid #e2e8f0; margin-bottom: 1.5rem; padding-bottom: 1rem; }
+        .option-grid { display: grid; gap: 10px; margin: 20px 0; }
+        .opt-btn { 
+            text-align: left; padding: 14px; border: 2px solid #e2e8f0; border-radius: 8px;
+            background: var(--white); cursor: pointer; transition: 0.2s; font-size: 0.95rem;
+        }
+        .opt-btn:hover { border-color: var(--primary); background: #f0f7ff; }
+        .opt-btn.correct { border-color: var(--success); background: #f0fdf4; font-weight: bold; }
+        .opt-btn.wrong { border-color: var(--danger); background: #fef2f2; }
+        .rationale-box { display: none; padding: 15px; border-radius: 8px; margin-top: 15px; border-left: 4px solid var(--primary); background: #f1f5f9; }
+        .hint-text { color: #854d0e; font-size: 0.9rem; margin-bottom: 10px; font-style: italic; display: none; padding: 10px; border-radius: 5px; background: #fefce8; border: 1px solid #fef08a;}
+        .footer { display: flex; justify-content: space-between; align-items: center; margin-top: 25px; border-top: 1px solid #e2e8f0; padding-top: 20px; }
+        .btn { padding: 10px 20px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; }
+        .btn-next { background: var(--primary); color: white; display: none; }
+        .btn-hint { background: #e2e8f0; color: #475569; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>Numerical Methods Analysis</h1>
+        <p>OBE Assessment: Shuffled Options & Randomized Logic</p>
+    </div>
+
+    <div id="quiz-app">
+        <div class="question-box">
+            <h3 id="question-text">Initializing...</h3>
+            <div id="hint-display" class="hint-text"></div>
+            <div id="options-container" class="option-grid"></div>
+            <div id="rationale-display" class="rationale-box"></div>
+        </div>
+
+        <div class="footer">
+            <div>
+                <button class="btn btn-hint" onclick="toggleHint()">Need a Hint?</button>
+                <span id="progress-indicator" style="margin-left: 15px; color: var(--secondary);">Question 1 / 20</span>
+            </div>
+            <button id="next-btn" class="btn btn-next" onclick="handleNext()">Next Question</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        { q: "If $f(x)$ has a multiple root of order $m > 1$ at $x = r$, what happens to the rate of convergence?", h: "Consider $f'(r)$ for a repeated root.", r: "Multiplicity means $f'(r)=0$, which violates the requirement for quadratic convergence.", options: ["Becomes linear", "Stays quadratic", "Becomes cubic", "Method fails"], correct: 0 },
+        { q: "For $f(x) = x^3 - 2x + 2$, $x_0 = 0$ results in $x_1=1, x_2=0$. This is:", h: "The iteration values are looping.", r: "Specific functions and guesses can cause the method to enter a non-convergent cycle.", options: ["A periodic cycle", "A true root", "Quadratic success", "Divergence to infinity"], correct: 0 },
+        { q: "If $f''(x)$ is very large near the root, how does this affect Newton-Raphson?", h: "High curvature means the tangent line isn't a great map.", r: "Large second derivatives mean the curve changes rapidly, risking a jump away from the root.", options: ["Increased risk of divergence", "Faster convergence", "Higher precision", "It becomes a linear method"], correct: 0 },
+        { q: "The iteration $x_{n+1} = x_n(2 - ax_n)$ for $1/a$ is advantageous because:", h: "Check for any division operations in the formula.", r: "It computes reciprocals using only multiplication and subtraction, saving CPU cycles.", options: ["Division-free computation", "Cubic convergence", "Global convergence", "Requires no initial guess"], correct: 0 },
+        { q: "What is the result if $f'(x_n) = 0$ occurs in the Newton-Raphson method?", h: "Recall the denominator in $x - f/f'$.", r: "The formula is undefined at that point, leading to immediate algorithmic failure.", options: ["The method fails", "Convergence slows", "The step size is zero", "It reaches the root"], correct: 0 },
+        { q: "The iteration function for $f(x) = e^{-x} - x$ is $g(x) = $:", h: "Apply the Newton formula and simplify.", r: "Substituting into $x - f/f'$ results in this specific ratio after simplification.", options: ["$(xe^x + 1)/(e^x + 1)$", "$x - e^x$", "$e^x / (x+1)$", "$(e^x - 1)/x$"], correct: 0 },
+        { q: "Newton-Raphson is 'locally convergent' because:", h: "Where you start matters deeply.", r: "You must start within a specific radius of the root to ensure the tangents lead inward.", options: ["Needs a close initial guess", "Only works for polynomials", "Requires local storage", "Only works on whole numbers"], correct: 0 },
+        { q: "If $|\lambda_1| = |\lambda_2|$ (e.g., $5$ and $-5$), the Power Method:", h: "There is no single 'dominant' eigenvalue.", r: "The vector components swap magnitudes or flip signs, preventing a steady state.", options: ["Fails to converge", "Averages the values", "Converges to 0", "Finds the complex root"], correct: 0 },
+        { q: "A ratio $|\lambda_2 / \lambda_1|$ close to 1 causes:", h: "The error decays based on this ratio.", r: "The closer the ratio is to 1, the more iterations it takes to isolate the dominant part.", options: ["Slow convergence", "Fast convergence", "Matrix singular error", "Imaginary eigenvalues"], correct: 0 },
+        { q: "Scaling (normalization) in the Power Method is meant to:", h: "Think about repeated large multiplications.", r: "It keeps vector values within hardware limits, preventing infinity/NaN errors.", options: ["Prevent numerical overflow", "Rotate the vector", "Sort the eigenvalues", "Ensure the matrix is SPD"], correct: 0 },
+        { q: "Shifting $A$ to $A - \mu I$ can be used to:", h: "A shift changes the relative distance between eigenvalues.", r: "It allows for faster convergence by increasing the gap between the dominant and sub-dominant eigenvalues.", options: ["Accelerate convergence", "Zero out the trace", "Invert the matrix", "Find only negative roots"], correct: 0 },
+        { q: "For symmetric matrices, the Rayleigh Quotient:", h: "It's a ratio involving $x^T Ax$.", r: "It provides an estimate of the eigenvalue that is more accurate than the simple scale factor.", options: ["Is more accurate", "Is more complex to code", "Requires the determinant", "Is only for $3 \times 3$"], correct: 0 },
+        { q: "The Inverse Power Method targets the eigenvalue:", h: "The inverse flips the magnitude of eigenvalues.", r: "By shifting and inverting, the method focuses on the eigenvalue nearest to the shift value.", options: ["Closest to a shift $\mu$", "Largest in magnitude", "Exactly zero", "On the diagonal"], correct: 0 },
+        { q: "The Power Method fundamentally finds:", h: "It looks for the 'strongest' eigenvalue.", r: "Its purpose is to extract the largest eigenvalue (in absolute value) and its vector.", options: ["The dominant eigenvalue", "All roots of the matrix", "The determinant", "The inverse matrix"], correct: 0 },
+        { q: "Gauss-Seidel is guaranteed to converge if $A$ is:", h: "Check the size of diagonal elements.", r: "Diagonal dominance ensures the influence of the 'current' variable outweighs others.", options: ["Diagonally dominant", "Singular", "Lower triangular only", "Anti-symmetric"], correct: 0 },
+        { q: "Gauss-Seidel differs from Jacobi by:", h: "When do you use a newly calculated value?", r: "Gauss-Seidel updates the solution vector in-place, using new values as they appear.", options: ["Using new values immediately", "Being slower", "Requiring more memory", "Solving non-linear systems"], correct: 0 },
+        { q: "A zero diagonal element in Gauss-Seidel leads to:", h: "The formula divides by the diagonal entry.", r: "Since you divide by $a_{ii}$, a zero makes the computation impossible.", options: ["Computational failure", "Faster iterations", "A switch to Power Method", "Zero error"], correct: 0 },
+        { q: "Successive Over-Relaxation (SOR) uses $\omega$ to:", h: "It 'pushes' the Gauss-Seidel update.", r: "A relaxation factor helps the solution converge in fewer steps by overshooting slightly.", options: ["Speed up convergence", "Eliminate zero roots", "Simplify the matrix", "Find the inverse"], correct: 0 },
+        { q: "If $A$ is lower triangular, Gauss-Seidel:", h: "There are no values 'above' to wait for.", r: "It behaves like forward substitution, finding the exact solution in one pass.", options: ["Finishes in one iteration", "Always diverges", "Takes $n$ pass", "Needs a shift"], correct: 0 },
+        { q: "For Symmetric Positive Definite matrices, Gauss-Seidel:", h: "Think about the energy minimization.", r: "Mathematical theory proves that Gauss-Seidel will always converge for SPD matrices.", options: ["Always converges", "Never converges", "Is slower than Jacobi", "Requires $\omega = 0$"], correct: 0 }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+
+    // SHUFFLE FUNCTION: Randomizes the options while tracking the correct one
+    function shuffleOptions(question) {
+        const options = [...question.options];
+        const correctAnswerText = options[question.correct];
+        for (let i = options.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [options[i], options[j]] = [options[j], options[i]];
+        }
+        return {
+            shuffled: options,
+            newCorrectIndex: options.indexOf(correctAnswerText)
+        };
+    }
+
+    function initQuiz() {
+        const qRaw = quizData[currentIdx];
+        const { shuffled, newCorrectIndex } = shuffleOptions(qRaw);
+        
+        document.getElementById('question-text').innerHTML = qRaw.q;
+        document.getElementById('hint-display').innerHTML = "Hint: " + qRaw.h;
+        document.getElementById('hint-display').style.display = "none";
+        document.getElementById('rationale-display').style.display = "none";
+        document.getElementById('next-btn').style.display = "none";
+        document.getElementById('progress-indicator').innerText = `Question ${currentIdx + 1} / ${quizData.length}`;
+        
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        
+        shuffled.forEach((optText, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'opt-btn';
+            btn.innerHTML = optText;
+            btn.onclick = () => checkAnswer(i, newCorrectIndex, qRaw.r);
+            container.appendChild(btn);
+        });
+        
+        if(window.MathJax) MathJax.typesetPromise();
+    }
+
+    function checkAnswer(userChoice, correctIdx, rationale) {
+        const buttons = document.querySelectorAll('.opt-btn');
+        buttons.forEach(b => b.disabled = true);
+        
+        const rBox = document.getElementById('rationale-display');
+        rBox.style.display = "block";
+        rBox.innerHTML = `<strong>Analysis:</strong> ${rationale}`;
+        
+        if(userChoice === correctIdx) {
+            buttons[userChoice].classList.add('correct');
+            score++;
+        } else {
+            buttons[userChoice].classList.add('wrong');
+            buttons[correctIdx].classList.add('correct');
+        }
+        document.getElementById('next-btn').style.display = "block";
+    }
+
+    function toggleHint() {
+        const h = document.getElementById('hint-display');
+        h.style.display = h.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function handleNext() {
+        currentIdx++;
+        if(currentIdx < quizData.length) {
+            initQuiz();
+        } else {
+            showFinalScore();
+        }
+    }
+
+    function showFinalScore() {
+        const percent = Math.round((score/quizData.length)*100);
+        document.getElementById('quiz-app').innerHTML = `
+            <div style="text-align:center; padding: 40px;">
+                <h2>Assessment Complete</h2>
+                <h1 style="font-size: 3.5rem; color: var(--primary);">${percent}%</h1>
+                <p>Correct: ${score} / ${quizData.length}</p>
+                <button class="btn btn-next" style="display:inline-block" onclick="location.reload()">Retry</button>
+            </div>
+        `;
+    }
+
+    initQuiz();
+</script>
+</body>
+</html>
